@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: school_mgmt
+    volumes:
+      - ./seed_db/tables.sql:/docker-entrypoint-initdb.d/01-tables.sql
+      - ./seed_db/seed-db.sql:/docker-entrypoint-initdb.d/02-seed.sql
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d school_mgmt"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 5007
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/school_mgmt
+      JWT_ACCESS_TOKEN_SECRET: 12345
+      JWT_REFRESH_TOKEN_SECRET: 12345678
+      CSRF_TOKEN_SECRET: my_csrf_secret
+      JWT_ACCESS_TOKEN_TIME_IN_MS: 900000
+      JWT_REFRESH_TOKEN_TIME_IN_MS: 28800000
+      CSRF_TOKEN_TIME_IN_MS: 950000
+      EMAIL_VERIFICATION_TOKEN_SECRET: 863yncir8bc2r
+      EMAIL_VERIFICATION_TOKEN_TIME_IN_MS: 18000000
+      PASSWORD_SETUP_TOKEN_TIME_IN_MS: 300000
+      PASSWORD_SETUP_TOKEN_SECRET: gwdigwidw
+      MAIL_FROM_USER: noreply@school.local
+      RESEND_API_KEY: re_placeholder
+      UI_URL: http://localhost:5173
+      API_URL: http://localhost:5007
+      COOKIE_DOMAIN: localhost
+      NODE_ENV: development
+    ports:
+      - "5007:5007"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5007/api/v1/auth/login --post-data '' 2>&1 | grep -q '.' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  go-service:
+    build: ./Go-service
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      NODE_API_URL: http://backend:5007
+      ADMIN_EMAIL: admin@school-admin.com
+      ADMIN_PASSWORD: 3OU4zn3q6Zh9
+      PORT: 8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  pg_data:

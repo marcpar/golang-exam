@@ -1,0 +1,29 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated files
+*.pdf
+report.pdf
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+.env
+!.env.example
+
+# Go
+Go-service/go-service
+Go-service/*.exe
+
+# Frontend build
+frontend/dist/
+frontend/.next/
+
+# Logs
+*.log
+logs/
